@@ -798,8 +798,8 @@ const CATS = {
     'Outros':['—'],
   },
   transfer: {
-    'Investimento':['Swisslife','Trading212'],
     'Transferência interna':['—'],
+    'Investimento':['Aporte','Resgate','Dividendos'],
   }
 };
 
@@ -986,11 +986,38 @@ function populateSubcatSelect(catSelId, subSelId, type) {
   sub.innerHTML = subs.map(s=>`<option>${s}</option>`).join('');
 }
 
-function updateManualCats(){populateCatSelect('m-cat','m-subcat',document.getElementById('m-type')?.value||'expense')}
+function updateManualCats(){
+  const type = document.getElementById('m-type')?.value||'expense';
+  populateCatSelect('m-cat','m-subcat',type);
+  if (type==='transfer') {
+    document.getElementById('m-cat').value='Transferência interna';
+    document.getElementById('m-subcat').closest('div')?.style.setProperty('display','none');
+  } else {
+    document.getElementById('m-subcat').closest('div')?.style.removeProperty('display');
+  }
+}
 function updateManualSubcats(){populateSubcatSelect('m-cat','m-subcat',document.getElementById('m-type')?.value||'expense')}
-function updateScCats(){populateCatSelect('sc-cat','sc-subcat',document.getElementById('sc-type')?.value||'expense')}
+function updateScCats(){
+  const type = document.getElementById('sc-type')?.value||'expense';
+  populateCatSelect('sc-cat','sc-subcat',type);
+  if (type==='transfer') {
+    document.getElementById('sc-cat').value='Transferência interna';
+    document.getElementById('sc-subcat').closest('div')?.style.setProperty('display','none');
+  } else {
+    document.getElementById('sc-subcat').closest('div')?.style.removeProperty('display');
+  }
+}
 function updateScSubcats(){populateSubcatSelect('sc-cat','sc-subcat',document.getElementById('sc-type')?.value||'expense')}
-function updateTxCats(){populateCatSelect('tx-cat','tx-subcat',document.getElementById('tx-type')?.value||'expense')}
+function updateTxCats(){
+  const type = document.getElementById('tx-type')?.value||'expense';
+  populateCatSelect('tx-cat','tx-subcat',type);
+  if (type==='transfer') {
+    document.getElementById('tx-cat').value='Transferência interna';
+    document.getElementById('tx-subcat').closest('div')?.style.setProperty('display','none');
+  } else {
+    document.getElementById('tx-subcat').closest('div')?.style.removeProperty('display');
+  }
+}
 function updateTxSubcats(){populateSubcatSelect('tx-cat','tx-subcat',document.getElementById('tx-type')?.value||'expense')}
 
 // ─── DASHBOARD ────────────────────────────────────────────────────────────────
@@ -1472,12 +1499,13 @@ function toggleScTransferFields() {
     toSel.innerHTML = S.accounts.filter(a => a.id !== srcId)
       .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
   }
-  // Update cats for transfer type
+  // Update cats for transfer type — default to Transferência interna, hide subcategory
   if (type === 'transfer') {
-    document.getElementById('sc-cat').innerHTML = "<option value='Transferência interna'>Transferência interna</option><option value='Investimento'>Investimento</option>";
+    populateCatSelect('sc-cat', 'sc-subcat', 'transfer');
     document.getElementById('sc-cat').value = 'Transferência interna';
-    document.getElementById('sc-subcat').innerHTML = "<option value='—'>—</option><option value='Swisslife'>Swisslife</option><option value='Trading212'>Trading212</option>";
-    document.getElementById('sc-subcat').value = '—';
+    document.getElementById('sc-subcat').closest('div')?.style.setProperty('display','none');
+  } else {
+    document.getElementById('sc-subcat').closest('div')?.style.removeProperty('display');
   }
 }
 
@@ -1490,6 +1518,15 @@ function toggleTxTransferFields() {
     const srcId = document.getElementById('tx-account')?.value;
     toSel.innerHTML = S.accounts.filter(a => a.id !== srcId)
       .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+    // Default category to Transferência interna, hide subcategory
+    const catSel = document.getElementById('tx-cat');
+    if (catSel) {
+      populateCatSelect('tx-cat', 'tx-subcat', 'transfer');
+      catSel.value = 'Transferência interna';
+    }
+    document.getElementById('tx-subcat').closest('div')?.style.setProperty('display','none');
+  } else {
+    document.getElementById('tx-subcat').closest('div')?.style.removeProperty('display');
   }
 }
 
@@ -1870,9 +1907,9 @@ function autoFillScheduled(desc) {
   if (tf) tf.classList.toggle('visible', type === 'transfer');
 
   if (type === 'transfer') {
-    document.getElementById('sc-cat').innerHTML = "<option value='Transferência interna'>Transferência interna</option><option value='Investimento'>Investimento</option>";
+    populateCatSelect('sc-cat', 'sc-subcat', 'transfer');
     document.getElementById('sc-cat').value = cat || 'Transferência interna';
-    document.getElementById('sc-subcat').innerHTML = "<option value='—'>—</option><option value='Swisslife'>Swisslife</option><option value='Trading212'>Trading212</option>";
+    populateSubcatSelect('sc-cat', 'sc-subcat', 'transfer');
     document.getElementById('sc-subcat').value = sub || '—';
     // Set destination account
     if (toAccName) {
