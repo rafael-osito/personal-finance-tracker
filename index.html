@@ -849,6 +849,19 @@ async function db(method, table, data=null, filter='') {
   return r.status===204?null:r.json();
 }
 const dbGet = (t,f='') => db('GET',t,null,f);
+// Lê todas as linhas em blocos de 1000 (o Supabase corta em 1000 por requisição)
+async function dbGetAll(table, filter='') {
+  const PAGE=1000; let all=[], from=0;
+  while(true){
+    const r = await fetch(API(table)+(filter?'?'+filter:''), {headers:{...HEADERS,'Accept':'application/json','Range-Unit':'items','Range':from+'-'+(from+PAGE-1),'Prefer':'count=none'}});
+    if(!r.ok){ const e=await r.text(); console.error(table,'GET',e); throw new Error(e); }
+    const rows=await r.json();
+    all=all.concat(rows);
+    if(rows.length<PAGE) break;
+    from+=PAGE;
+  }
+  return all;
+}
 const dbPost = (t,d) => db('POST',t,d);
 const dbPatch = (t,d,f) => db('PATCH',t,d,f);
 const dbDelete = (t,f) => db('DELETE',t,null,f);
@@ -858,7 +871,7 @@ async function init() {
   try {
     const [accounts,transactions,scheduled,investments,liabilities] = await Promise.all([
       dbGet('accounts','order=name.asc'),
-      dbGet('transactions','select=*&order=date.desc&limit=2000'),
+      dbGetAll('transactions','select=*&order=date.desc,id.asc'),
       dbGet('scheduled','order=next_date.asc'),
       dbGet('investments','order=value_date.desc'),
       dbGet('liabilities'),
@@ -2929,7 +2942,7 @@ async function doImport(txs) {
     // Batch insert in chunks of 100
     const chunks=[];for(let i=0;i<txs.length;i+=100)chunks.push(txs.slice(i,i+100));
     for(const chunk of chunks){await fetch(API('transactions'),{method:'POST',headers:{...HEADERS,'Prefer':'resolution=ignore-duplicates'},body:JSON.stringify(chunk)});}
-    const freshTxs=await dbGet('transactions','select=*&order=date.desc&limit=2000');
+    const freshTxs=await dbGetAll('transactions','select=*&order=date.desc,id.asc');
     S.transactions=freshTxs||[];
     document.getElementById('import-result').innerHTML=`<div class="card"><div class="card-title" style="color:var(--green)"><i class="ti ti-check"></i>Importação concluída</div>
       <p style="font-size:13px">${txs.length} transações importadas com sucesso.</p>
